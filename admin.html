@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة الإدارة — ورق</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="logo">ورق<span>.</span></a>
+    <nav>
+      <a href="index.html">المكتبة</a>
+      <a href="admin.html" class="active">لوحة الإدارة</a>
+    </nav>
+  </div>
+</header>
+
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <h3>⚙️ لوحة التحكم</h3>
+    <nav class="admin-nav">
+      <a href="#" class="active" onclick="showTab('dashboard',this)">📊 الإحصائيات</a>
+      <a href="#" onclick="showTab('add',this)">➕ إضافة كتاب</a>
+      <a href="#" onclick="showTab('manage',this)">📚 إدارة الكتب</a>
+      <a href="#" onclick="showTab('files',this)">🗂️ مستودع الملفات</a>
+      <a href="#" onclick="showTab('activity',this)">📡 نشاط المستخدم</a>
+    </nav>
+
+    <div style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border)">
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.8rem">إجراءات سريعة</div>
+      <button class="btn-primary" onclick="showTab('add', document.querySelector('.admin-nav a:nth-child(2)'))">
+        ➕ كتاب جديد
+      </button>
+      <button style="margin-top:0.7rem;width:100%;background:var(--bg-card);border:1px solid var(--border);color:var(--red);padding:0.6rem;border-radius:8px;font-family:Cairo,sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;" onclick="clearAllBooks()">
+        🗑️ حذف جميع الكتب
+      </button>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <main class="admin-content">
+
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard" class="tab-panel active">
+      <h2>📊 الإحصائيات العامة</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <div class="admin-section">
+        <h3>📈 أكثر الكتب قراءةً</h3>
+        <div id="topBooks"></div>
+      </div>
+
+      <div class="admin-section">
+        <h3>🕐 آخر الإضافات</h3>
+        <div id="recentBooks"></div>
+      </div>
+    </div>
+
+    <!-- Add Book Tab -->
+    <div id="tab-add" class="tab-panel">
+      <h2>➕ إضافة كتاب جديد</h2>
+      <div class="admin-section">
+        <h3>بيانات الكتاب</h3>
+        <div class="add-form-grid">
+          <div class="form-group">
+            <label>عنوان الكتاب *</label>
+            <input type="text" id="a_title" placeholder="عنوان الكتاب">
+          </div>
+          <div class="form-group">
+            <label>اسم المؤلف *</label>
+            <input type="text" id="a_author" placeholder="اسم الكاتب">
+          </div>
+          <div class="form-group full">
+            <label>وصف الكتاب</label>
+            <textarea id="a_desc" placeholder="نبذة عن الكتاب وموضوعه..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>صورة الغلاف</label>
+            <div class="file-upload-area" id="a_cover_area" onclick="document.getElementById('a_cover_input').click()">
+              <div class="file-upload-icon">🖼️</div>
+              <div class="file-upload-text">انقر لرفع صورة الغلاف</div>
+              <div class="file-upload-hint">JPG، PNG، WEBP — هاتف / حاسوب / آيباد</div>
+            </div>
+            <input type="file" id="a_cover_input" accept="image/*" style="display:none"
+              onchange="handleCoverUpload(this,'a_cover_area','a_cover_img','a_cover_name','a_cover_preview')">
+            <div id="a_cover_preview" style="display:none;margin-top:0.6rem;text-align:center">
+              <img id="a_cover_img" style="max-height:100px;border-radius:6px;border:1px solid var(--border-gold)">
+              <div style="font-size:0.8rem;color:var(--green);margin-top:0.3rem" id="a_cover_name"></div>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label>ملف PDF *</label>
+            <div class="file-upload-area" id="a_pdf_area" onclick="document.getElementById('a_pdf_input').click()">
+              <div class="file-upload-icon">📄</div>
+              <div class="file-upload-text">انقر لرفع ملف PDF</div>
+              <div class="file-upload-hint">PDF — هاتف / حاسوب / آيباد</div>
+            </div>
+            <input type="file" id="a_pdf_input" accept=".pdf,application/pdf" style="display:none"
+              onchange="handlePdfUpload(this,'a_pdf_area','a_pdf_name')">
+            <div id="a_pdf_name" class="file-selected" style="display:none"></div>
+          </div>
+          <div class="form-group full">
+            <label>التقييم</label>
+            <div class="stars-select" id="adminStars">
+              <input type="radio" name="arating" id="as5" value="5">
+              <label for="as5">★</label>
+              <input type="radio" name="arating" id="as4" value="4">
+              <label for="as4">★</label>
+              <input type="radio" name="arating" id="as3" value="3" checked>
+              <label for="as3">★</label>
+              <input type="radio" name="arating" id="as2" value="2">
+              <label for="as2">★</label>
+              <input type="radio" name="arating" id="as1" value="1">
+              <label for="as1">★</label>
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="adminAddBook()" style="max-width:200px">✅ إضافة الكتاب</button>
+      </div>
+    </div>
+
+    <!-- Manage Books Tab -->
+    <div id="tab-manage" class="tab-panel">
+      <h2>📚 إدارة الكتب</h2>
+      <div class="admin-section">
+        <h3>قائمة الكتب المنشورة — <span id="manageCount">0</span> كتاب</h3>
+        <div style="overflow-x:auto">
+          <table class="books-table" id="booksTable">
+            <thead>
+              <tr>
+                <th>الغلاف</th>
+                <th>العنوان</th>
+                <th>المؤلف</th>
+                <th>التقييم</th>
+                <th>المشاهدات</th>
+                <th>تاريخ الإضافة</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="booksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Files Tab -->
+    <div id="tab-files" class="tab-panel">
+      <h2>🗂️ مستودع الملفات المرفوعة</h2>
+      <div class="stats-grid" id="filesStatsGrid"></div>
+      <div class="admin-section">
+        <h3>قائمة الملفات — <span id="filesCount">0</span> ملف</h3>
+        <div style="display:flex;gap:0.7rem;margin-bottom:1rem;flex-wrap:wrap">
+          <button class="tab-btn active" onclick="filterFilesList('all',this)">الكل</button>
+          <button class="tab-btn" onclick="filterFilesList('pdf',this)">📄 PDF</button>
+          <button class="tab-btn" onclick="filterFilesList('cover',this)">🖼️ الأغلفة</button>
+        </div>
+        <div id="filesListContainer"></div>
+        <div style="margin-top:1.5rem;text-align:left">
+          <button style="background:rgba(192,57,43,0.15);border:1px solid rgba(192,57,43,0.3);color:#e74c3c;padding:0.5rem 1rem;border-radius:6px;font-family:Cairo,sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;" onclick="clearAllFiles()">🗑️ مسح مستودع الملفات</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Tab -->
+    <div id="tab-activity" class="tab-panel">
+      <h2>📡 نشاط المستخدم الحالي</h2>
+      <div class="admin-section" style="background:rgba(201,168,76,0.05);border-color:var(--border-gold)">
+        <h3 style="color:var(--accent-gold)">⚡ الجلسة الحالية (مباشر)</h3>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem">البيانات تُحسب فقط أثناء تصفح الموقع وتُحذف عند إغلاق الصفحة</p>
+        <div class="stats-grid" id="activityStatsGrid"></div>
+      </div>
+      <div class="admin-section">
+        <h3>📋 آخر الأحداث <span id="idleBadge" style="display:none;background:rgba(192,57,43,0.2);color:#e74c3c;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.75rem;margin-right:0.5rem">● خامل</span></h3>
+        <div id="activityLog" style="font-family:monospace;font-size:0.8rem;max-height:350px;overflow-y:auto"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="filestore.js"></script>
+<script src="activity.js"></script>
+<script src="script.js"></script>
+<script>
+  function renderDashboard() {
+    const books = getBooks();
+    const totalViews = books.reduce((s, b) => s + (b.views || 0), 0);
+    const avgRating = books.length ? (books.reduce((s,b) => s + b.rating, 0) / books.length).toFixed(1) : 0;
+
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${books.length}</div><div class="stat-label">إجمالي الكتب</div></div>
+      <div class="stat-card"><div class="stat-num">${totalViews}</div><div class="stat-label">إجمالي المشاهدات</div></div>
+      <div class="stat-card"><div class="stat-num">${avgRating}</div><div class="stat-label">متوسط التقييم</div></div>
+      <div class="stat-card"><div class="stat-num">${books.filter(b=>b.pdf).length}</div><div class="stat-label">كتب متاحة للقراءة</div></div>
+    `;
+
+    const sorted = [...books].sort((a,b) => (b.views||0) - (a.views||0)).slice(0, 5);
+    document.getElementById('topBooks').innerHTML = sorted.length
+      ? sorted.map(b => `
+          <div style="display:flex;align-items:center;gap:1rem;padding:0.7rem 0;border-bottom:1px solid var(--border)">
+            ${b.cover ? `<img src="${b.cover}" style="width:36px;height:50px;object-fit:cover;border-radius:4px;border:1px solid var(--border)" onerror="this.style.display='none'">` : '<div style="width:36px;height:50px;background:var(--bg-secondary);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.2rem">📖</div>'}
+            <div style="flex:1">
+              <div style="font-weight:700;font-size:0.9rem">${b.title}</div>
+              <div style="color:var(--text-muted);font-size:0.8rem">${b.author}</div>
+            </div>
+            <div style="color:var(--accent-gold);font-size:0.85rem;font-weight:700">👁 ${b.views || 0}</div>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted);text-align:center;padding:1rem">لا توجد بيانات</p>';
+
+    const recent = [...books].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,5);
+    document.getElementById('recentBooks').innerHTML = recent.length
+      ? recent.map(b => `
+          <div style="display:flex;align-items:center;gap:1rem;padding:0.7rem 0;border-bottom:1px solid var(--border)">
+            ${b.cover ? `<img src="${b.cover}" style="width:36px;height:50px;object-fit:cover;border-radius:4px;border:1px solid var(--border)" onerror="this.style.display='none'">` : '<div style="width:36px;height:50px;background:var(--bg-secondary);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.2rem">📖</div>'}
+            <div style="flex:1">
+              <div style="font-weight:700;font-size:0.9rem">${b.title}</div>
+              <div style="color:var(--text-muted);font-size:0.8rem">${b.author}</div>
+            </div>
+            <div style="color:var(--text-muted);font-size:0.8rem">${formatDate(b.date)}</div>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted);text-align:center;padding:1rem">لا توجد بيانات</p>';
+  }
+
+  function renderManage() {
+    const books = getBooks();
+    document.getElementById('manageCount').textContent = books.length;
+    const tbody = document.getElementById('booksTableBody');
+
+    if (!books.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem">لا توجد كتب</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = books.map(b => `
+      <tr>
+        <td>${b.cover ? `<img src="${b.cover}" alt="${b.title}" onerror="this.style.display='none'">` : '📖'}</td>
+        <td><strong>${b.title}</strong></td>
+        <td>${b.author}</td>
+        <td style="color:var(--accent-gold)">${renderStars(b.rating)}</td>
+        <td style="color:var(--text-muted)">${b.views || 0}</td>
+        <td style="color:var(--text-muted);font-size:0.8rem">${formatDate(b.date)}</td>
+        <td>
+          <a href="reader.html?id=${b.id}" style="color:var(--accent-gold);font-size:0.8rem;font-weight:700;text-decoration:none;margin-left:0.5rem">📖 قراءة</a>
+          <button class="btn-delete" onclick="removeBook('${b.id}')">🗑 حذف</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function removeBook(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا الكتاب؟')) return;
+    deleteBook(id);
+    renderManage();
+    showToast('🗑️ تم حذف الكتاب', '');
+  }
+
+  function clearAllBooks() {
+    if (!confirm('⚠️ هل أنت متأكد من حذف جميع الكتب؟ هذا الإجراء لا يمكن التراجع عنه!')) return;
+    localStorage.removeItem('waraq_books');
+    renderManage();
+    renderDashboard();
+    showToast('🗑️ تم حذف جميع الكتب', 'error');
+  }
+
+  // ── مستودع الملفات ──
+  function renderFiles(category='all') {
+    const files = category==='all' ? Files.listAll() : Files.listByCategory(category);
+    const stats = Files.getStats();
+    document.getElementById('filesCount').textContent = files.length;
+    document.getElementById('filesStatsGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${stats.total}</div><div class="stat-label">إجمالي الملفات</div></div>
+      <div class="stat-card"><div class="stat-num">${stats.pdfs}</div><div class="stat-label">ملفات PDF</div></div>
+      <div class="stat-card"><div class="stat-num">${stats.covers}</div><div class="stat-label">صور الأغلفة</div></div>
+      <div class="stat-card"><div class="stat-num">${stats.totalSize}</div><div class="stat-label">الحجم الكلي</div></div>`;
+    const c = document.getElementById('filesListContainer');
+    if (!files.length) { c.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:2rem">لا توجد ملفات مرفوعة بعد</p>'; return; }
+    c.innerHTML = `<div style="overflow-x:auto"><table class="books-table">
+      <thead><tr><th>النوع</th><th>اسم الملف</th><th>الحجم</th><th>الفئة</th><th>تاريخ الرفع</th><th>إجراء</th></tr></thead>
+      <tbody>${files.map(f=>`<tr>
+        <td style="font-size:1.3rem">${f.icon}</td>
+        <td style="font-size:0.82rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</td>
+        <td style="color:var(--text-muted)">${f.sizeFormatted}</td>
+        <td><span style="background:${f.category==='pdf'?'rgba(201,168,76,0.15)':'rgba(39,174,96,0.15)'};color:${f.category==='pdf'?'var(--accent-gold)':'var(--green)'};padding:0.2rem 0.5rem;border-radius:4px;font-size:0.75rem">${f.category==='pdf'?'PDF':'غلاف'}</span></td>
+        <td style="color:var(--text-muted);font-size:0.8rem">${formatDate(f.uploadedAt)}</td>
+        <td><button class="btn-delete" onclick="deleteFile('${f.id}')">🗑</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  function filterFilesList(cat, btn) {
+    document.querySelectorAll('#tab-files .tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderFiles(cat);
+  }
+
+  function deleteFile(id) {
+    if(!confirm('حذف هذا الملف؟')) return;
+    Files.delete(id); renderFiles(); showToast('🗑️ تم حذف الملف','');
+  }
+
+  function clearAllFiles() {
+    if(!confirm('مسح جميع الملفات من المستودع؟')) return;
+    Files.clearAll(); renderFiles(); showToast('🗑️ تم مسح المستودع','error');
+  }
+
+  // ── نشاط المستخدم ──
+  function renderActivity() {
+    const s = Activity.getSummary();
+    document.getElementById('activityStatsGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${s.activeDuration}</div><div class="stat-label">مدة الجلسة الفعلية</div></div>
+      <div class="stat-card"><div class="stat-num">${s.totalEvents}</div><div class="stat-label">إجمالي الأحداث</div></div>
+      <div class="stat-card"><div class="stat-num">${s.booksViewedCount}</div><div class="stat-label">كتب شوهدت</div></div>
+      <div class="stat-card"><div class="stat-num">${s.booksAdded}</div><div class="stat-label">كتب نُشرت</div></div>
+      <div class="stat-card"><div class="stat-num">${s.searches}</div><div class="stat-label">عمليات بحث</div></div>
+      <div class="stat-card"><div class="stat-num">${s.scrollDepth}</div><div class="stat-label">عمق التمرير</div></div>
+      <div class="stat-card"><div class="stat-num">${s.clicks}</div><div class="stat-label">نقرات</div></div>
+      <div class="stat-card" style="border-color:var(--border-gold)"><div class="stat-num" style="font-size:1rem;color:var(--accent-gold)">${s.device}</div><div class="stat-label">نوع الجهاز</div></div>`;
+    const log = document.getElementById('activityLog');
+    const events = Activity.getRecentEvents(30);
+    log.innerHTML = events.length
+      ? events.map(e=>`<div style="padding:0.3rem 0;border-bottom:1px solid var(--border);color:${e.type.includes('error')||e.type.includes('fail')?'#e74c3c':'var(--text-secondary)'}">
+          <span style="color:var(--accent-gold)">[${e.timestamp.toLocaleTimeString('ar-EG')}]</span>
+          <span style="color:var(--text-primary);margin:0 0.4rem">${e.type}</span>
+          <span style="color:var(--text-muted)">${JSON.stringify(e.data).slice(0,80)}</span>
+        </div>`).join('')
+      : '<p style="color:var(--text-muted)">لا توجد أحداث بعد</p>';
+  }
+
+  // تحديث مباشر عند كل حدث
+  window.addEventListener('waraq:activity', () => {
+    if (document.getElementById('tab-activity').classList.contains('active')) renderActivity();
+  });
+  window.addEventListener('waraq:idle', e => {
+    const badge = document.getElementById('idleBadge');
+    if (badge) badge.style.display = e.detail.idle ? 'inline' : 'none';
+  });
+
+  // ── إضافة الكتاب في الإدارة (PublishPipeline) ──
+  const adminPipeline = new PublishPipeline({
+    titleId      : 'a_title',
+    authorId     : 'a_author',
+    descId       : 'a_desc',
+    coverInputId : 'a_cover_input',
+    pdfInputId   : 'a_pdf_input',
+    ratingName   : 'arating',
+    btnSelector  : '#tab-add .btn-primary'
+  });
+  function adminAddBook() {
+    adminPipeline.run(() => { showTab('manage', document.querySelector('.admin-nav a:nth-child(3)')); });
+  }
+
+  function showTab(name, el) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.admin-nav a').forEach(a => a.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (el) el.classList.add('active');
+    if (name === 'dashboard') renderDashboard();
+    if (name === 'manage')    renderManage();
+    if (name === 'files')     renderFiles();
+    if (name === 'activity')  renderActivity();
+  }
+
+  // init
+  renderDashboard();
+  // تتبع صفحة الإدارة
+  Activity.track('admin_opened');
+</script>
+</body>
+</html>

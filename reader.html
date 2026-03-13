@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>قارئ الكتب — ورق</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { overflow: hidden; }
+    .pdf-container { height: calc(100vh - 70px); }
+  </style>
+</head>
+<body>
+
+<div class="reader-header">
+  <a href="index.html" class="back-btn">← العودة للمكتبة</a>
+  <div class="reader-book-info">
+    <div class="reader-book-title" id="readerTitle">جاري التحميل...</div>
+    <div class="reader-book-author" id="readerAuthor"></div>
+  </div>
+  <div id="readerRating" style="color:var(--accent-gold);font-size:1.1rem;white-space:nowrap;"></div>
+</div>
+
+<div class="pdf-container" id="pdfContainer">
+  <div class="no-pdf">
+    <div class="icon">⏳</div>
+    <h2>جاري تحميل الكتاب...</h2>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const bookId = params.get('id');
+
+  if (!bookId) {
+    window.location.href = 'index.html';
+  } else {
+    const books = getBooks();
+    const book = books.find(b => b.id === bookId);
+
+    if (!book) {
+      document.getElementById('pdfContainer').innerHTML = `
+        <div class="no-pdf">
+          <div class="icon">❌</div>
+          <h2>الكتاب غير موجود</h2>
+          <a href="index.html" class="back-btn" style="margin-top:1rem">العودة للمكتبة</a>
+        </div>`;
+    } else {
+      incrementViews(bookId);
+      document.title = book.title + ' — ورق';
+      document.getElementById('readerTitle').textContent = book.title;
+      document.getElementById('readerAuthor').textContent = '✍️ ' + book.author;
+      document.getElementById('readerRating').textContent = renderStars(book.rating);
+
+      const container = document.getElementById('pdfContainer');
+
+      if (!book.pdf) {
+        container.innerHTML = `
+          <div class="no-pdf">
+            <div class="icon">📄</div>
+            <h2>ملف PDF غير متاح لهذا الكتاب</h2>
+            <p style="color:var(--text-muted);margin-top:0.5rem">لم يتم إرفاق ملف PDF بعد</p>
+            <a href="index.html" class="back-btn" style="margin-top:1.5rem;display:inline-block">← العودة للمكتبة</a>
+          </div>`;
+      } else {
+        const pdfUrl = book.pdf;
+        // If it's a base64 data URL, embed directly; otherwise use Google viewer
+        const src = pdfUrl.startsWith('data:') 
+          ? pdfUrl 
+          : `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
+
+        container.innerHTML = `
+          <iframe 
+            src="${src}" 
+            title="${book.title}"
+            allowfullscreen
+            loading="lazy"
+          ></iframe>`;
+      }
+    }
+  }
+</script>
+</body>
+</html>

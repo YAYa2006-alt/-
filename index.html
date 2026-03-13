@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ورق — منصة الكتب والروايات</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="logo">ورق<span>.</span></a>
+    <nav>
+      <a href="index.html" class="active">المكتبة</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>مكتبة ورق الرقمية</h1>
+  <p>اكتشف آلاف الكتب والروايات — اقرأ مجاناً وانشر ما تشاء</p>
+</section>
+
+<div class="controls">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="ابحث عن كتاب أو مؤلف...">
+  </div>
+  <button class="upload-btn" onclick="openModal()">＋ نشر كتاب</button>
+</div>
+
+<section class="books-section">
+  <div class="section-title" id="sectionTitle">جميع الكتب — <span id="booksCount">0</span> كتاب</div>
+  <div class="books-grid" id="booksGrid"></div>
+</section>
+
+<!-- Modal: نشر كتاب -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2>📤 نشر كتاب جديد</h2>
+
+    <div class="form-group">
+      <label>عنوان الكتاب *</label>
+      <input type="text" id="f_title" placeholder="أدخل عنوان الكتاب">
+    </div>
+    <div class="form-group">
+      <label>اسم المؤلف *</label>
+      <input type="text" id="f_author" placeholder="اسم الكاتب أو المؤلف">
+    </div>
+    <div class="form-group">
+      <label>وصف الكتاب</label>
+      <textarea id="f_desc" placeholder="نبذة مختصرة عن محتوى الكتاب..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>صورة الغلاف</label>
+      <div class="file-upload-area" id="f_cover_area" onclick="document.getElementById('f_cover_input').click()">
+        <div class="file-upload-icon">🖼️</div>
+        <div class="file-upload-text">انقر لرفع صورة الغلاف</div>
+        <div class="file-upload-hint">JPG · PNG · WEBP — هاتف / حاسوب / آيباد</div>
+      </div>
+      <input type="file" id="f_cover_input" accept="image/*" style="display:none"
+        onchange="handleCoverUpload(this,'f_cover_area','f_cover_img','f_cover_name','f_cover_preview')">
+      <div id="f_cover_preview" style="display:none;margin-top:0.6rem;text-align:center">
+        <img id="f_cover_img" style="max-height:120px;border-radius:6px;border:1px solid var(--border-gold)">
+        <div style="font-size:0.8rem;color:var(--green);margin-top:0.3rem" id="f_cover_name"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>ملف PDF *</label>
+      <div class="file-upload-area" id="f_pdf_area" onclick="document.getElementById('f_pdf_input').click()">
+        <div class="file-upload-icon">📄</div>
+        <div class="file-upload-text">انقر لرفع ملف PDF</div>
+        <div class="file-upload-hint">PDF — هاتف / حاسوب / آيباد</div>
+      </div>
+      <input type="file" id="f_pdf_input" accept=".pdf,application/pdf" style="display:none"
+        onchange="handlePdfUpload(this,'f_pdf_area','f_pdf_name')">
+      <div id="f_pdf_name" class="file-selected" style="display:none"></div>
+    </div>
+    <div class="form-group">
+      <label>التقييم</label>
+      <div class="stars-select">
+        <input type="radio" name="rating" id="s5" value="5">
+        <label for="s5">★</label>
+        <input type="radio" name="rating" id="s4" value="4">
+        <label for="s4">★</label>
+        <input type="radio" name="rating" id="s3" value="3" checked>
+        <label for="s3">★</label>
+        <input type="radio" name="rating" id="s2" value="2">
+        <label for="s2">★</label>
+        <input type="radio" name="rating" id="s1" value="1">
+        <label for="s1">★</label>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="submitBook()">نشر الكتاب</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="filestore.js"></script>
+<script src="activity.js"></script>
+<script src="script.js"></script>
+<script>
+  let allBooks = [];
+
+  // خط أنابيب النشر للصفحة الرئيسية
+  const mainPipeline = new PublishPipeline({
+    titleId      : 'f_title',
+    authorId     : 'f_author',
+    descId       : 'f_desc',
+    coverInputId : 'f_cover_input',
+    pdfInputId   : 'f_pdf_input',
+    ratingName   : 'rating',
+    btnSelector  : '#uploadModal .btn-primary'
+  });
+
+  function renderBooks(books) {
+    const grid = document.getElementById('booksGrid');
+    grid.innerHTML = '';
+    document.getElementById('booksCount').textContent = books.length;
+    if (!books.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="icon">📚</div><h3>لا توجد كتب بعد</h3><p>كن أول من ينشر كتاباً على المنصة</p></div>`;
+      return;
+    }
+    books.forEach((book, i) => grid.appendChild(createBookCard(book, i)));
+  }
+
+  function filterBooks(query) {
+    Activity.track('search', { query });
+    if (!query.trim()) return renderBooks(allBooks);
+    const q = query.toLowerCase();
+    renderBooks(allBooks.filter(b =>
+      b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || (b.desc||'').toLowerCase().includes(q)
+    ));
+  }
+
+  function openModal()  { document.getElementById('uploadModal').classList.add('active'); Activity.track('open_publish_modal'); }
+  function closeModal() { document.getElementById('uploadModal').classList.remove('active'); }
+  function submitBook() { mainPipeline.run(book => { allBooks = getBooks(); renderBooks(allBooks); closeModal(); }); }
+
+  document.getElementById('uploadModal').addEventListener('click', e => { if (e.target.id==='uploadModal') closeModal(); });
+  document.getElementById('searchInput').addEventListener('input', e => filterBooks(e.target.value));
+
+  // init
+  allBooks = getBooks();
+  renderBooks(allBooks);
+</script>
+</body>
+</html>
